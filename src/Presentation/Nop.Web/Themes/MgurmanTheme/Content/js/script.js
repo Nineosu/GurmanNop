@@ -1247,7 +1247,7 @@ function onePageCheckoutAdditionalFields() {
     var deliveryText = 'В ближайшее время';
 
     if (!$('#asap-btn').hasClass('active')) {
-      var selectedDate = $('#delivery-dateTime').val().trim();
+      var selectedDate = ($('#delivery-dateTime').val() || '').trim();
 
       if (selectedDate.length > 0) {
         deliveryText = selectedDate;
@@ -1270,7 +1270,7 @@ function onePageCheckoutAdditionalFields() {
     array.push('При отсутствии товара: ' + missingLabels[missingValue]);
   }
 
-  var promoStr = $('#PaymentPromo_Input1').val().trim();
+  var promoStr = ($('#PaymentPromo_Input1').val() || '').trim();
   if (promoStr && promoStr.length >= 3 && promoStr.length <= 10) {
     array.push('Промокод: ' + promoStr.toUpperCase());
   }
