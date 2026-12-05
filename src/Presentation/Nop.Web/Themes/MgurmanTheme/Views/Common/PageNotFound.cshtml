@@ -1,16 +1,33 @@
-﻿@{
+﻿@using Nop.Core.Http
+@{
     Layout = "_ColumnsOne";
 
     //title
     NopHtml.AddTitleParts(T("PageTitle.PageNotFound").Text);
     //page class
     NopHtml.AppendPageCssClassParts("html-not-found-page");
+
+    var notFoundTopic = await Component.InvokeAsync(typeof(TopicBlockViewComponent), new { systemName = "PageNotFound" });
+    string notFoundTopicHtml;
+    using (var notFoundWriter = new System.IO.StringWriter())
+    {
+        notFoundTopic.WriteTo(notFoundWriter, System.Text.Encodings.Web.HtmlEncoder.Default);
+        notFoundTopicHtml = notFoundWriter.ToString();
+    }
 }
 <div class="page not-found-page">
     <div class="page-title">
         <h1>@T("PageTitle.PageNotFound")</h1>
     </div>
     <div class="page-body">
-        @await Component.InvokeAsync(typeof(TopicBlockViewComponent), new { systemName = "PageNotFound" })
+        @Html.Raw(notFoundTopicHtml)
+
+        @if (string.IsNullOrWhiteSpace(notFoundTopicHtml))
+        {
+            <p class="not-found-page__text">
+                К сожалению, запрашиваемая страница не найдена. Возможно, она была удалена или перемещена.
+            </p>
+            <a class="not-found-page__btn" href="@Url.RouteUrl(NopRouteNames.General.HOMEPAGE)">На главную</a>
+        }
     </div>
 </div>

@@ -2,8 +2,9 @@
 @using Nop.Core.Domain.Common
 @using Nop.Core.Domain.FilterLevels
 @using Nop.Core.Domain.Seo
-@using Nop.Services.Security
 @using Nop.Core.Events
+@using Nop.Core.Http
+@using Nop.Services.Security
 
 @inject CatalogSettings catalogSettings
 @inject CommonSettings commonSettings
@@ -84,7 +85,11 @@
     
     @Html.Raw(commonSettings.HeaderCustomHtml)
 </head>
-<body>
+<body data-search-url="@Url.RouteUrl(NopRouteNames.General.SEARCH)"
+      data-wishlist-url="@Url.RouteUrl(NopRouteNames.General.WISHLIST)"
+      data-wishlist-ids-url="@Url.RouteUrl(NopRouteNames.Ajax.GET_WISHLIST_PRODUCT_IDS)"
+      data-catalog-add-url="@Url.Content("~/addproducttocart/catalog/")"
+      data-search-arrow-url="@Url.Content("~/Themes/" + themeName + "/Content/images/search-arrow.svg")">
     <nop-antiforgery-token />
     @RenderBody()
 

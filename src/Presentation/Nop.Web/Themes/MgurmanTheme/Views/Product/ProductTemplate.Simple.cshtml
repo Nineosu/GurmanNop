@@ -178,17 +178,29 @@
 
                 </form>
 
-                <p class="product-page__subtitle">
-                    Вместе с этим товаром также покупают
-                </p>
-
-                <div class="related-products">
-
-                    @await Component.InvokeAsync(
+                @{
+                    var relatedProducts = await Component.InvokeAsync(
                         typeof(RelatedProductsViewComponent),
-                        new { productId = Model.Id })
+                        new { productId = Model.Id });
 
-                </div>
+                    string relatedProductsHtml;
+                    using (var relatedWriter = new System.IO.StringWriter())
+                    {
+                        relatedProducts.WriteTo(relatedWriter, System.Text.Encodings.Web.HtmlEncoder.Default);
+                        relatedProductsHtml = relatedWriter.ToString();
+                    }
+                }
+
+                @if (!string.IsNullOrWhiteSpace(relatedProductsHtml))
+                {
+                    <p class="product-page__subtitle">
+                        Вместе с этим товаром также покупают
+                    </p>
+
+                    <div class="related-products">
+                        @Html.Raw(relatedProductsHtml)
+                    </div>
+                }
 
             </main>
 
