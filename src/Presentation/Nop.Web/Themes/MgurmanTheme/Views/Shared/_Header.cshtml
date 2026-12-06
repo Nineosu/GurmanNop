@@ -78,7 +78,13 @@
         </div>
         <div class="header__wrapper">
             <div class="header__category-block">
-                <button class="header__burger-btn burger-btn" id="burger" data-menu="categories">
+                <button class="header__burger-btn burger-btn"
+                        id="burger"
+                        type="button"
+                        data-menu="categories"
+                        aria-label="Открыть категории"
+                        aria-controls="mobile-menu"
+                        aria-expanded="false">
                     <span></span>
                     <span></span>
                     <span></span>
@@ -131,3 +137,72 @@
         </div>
     </div>
 </header>
+
+<div class="mobile-burger-menu" id="mobile-menu" aria-hidden="true">
+    <nav class="header__nav" aria-label="Основное меню">
+        <ul class="header__list">
+            <li class="header__list-item interactive">
+                <a href="@Url.RouteUrl(NopRouteNames.General.HOMEPAGE)">Главная</a>
+            </li>
+            <li class="header__list-item interactive">
+                <a href="@Url.RouteUrl("Category", new { SeName = categorySeName })">Акции</a>
+            </li>
+            <li class="header__list-item interactive">
+                <a href="@Url.RouteUrl("Topic", new { SeName = "delivery-info" })">Условия доставки</a>
+            </li>
+            <li class="header__list-item interactive">
+                <a href="@Url.RouteUrl("Topic", new { SeName = "for-business" })">Юр. Лицам</a>
+            </li>
+            <li class="header__list-item interactive">
+                <a href="@Url.RouteUrl("Topic", new { SeName = "pensioners" })">Пенсионерам</a>
+            </li>
+            <li class="header__list-item interactive">
+                <a href="@Url.RouteUrl(NopRouteNames.General.ABOUT_US)">О компании</a>
+            </li>
+            <li class="header__list-item interactive">
+                <a href="@Url.RouteUrl("ContactUs")">Контакты</a>
+            </li>
+        </ul>
+    </nav>
+
+    <div class="categories-aside">
+        <p class="categories-aside__mobile-title">Категории</p>
+        @await Component.InvokeAsync("SidebarCategories")
+    </div>
+</div>
+
+<nav class="mobile-bar" aria-label="Быстрые ссылки">
+    <button class="bar__burger-btn burger-btn"
+            type="button"
+            data-menu="nav"
+            aria-label="Открыть меню"
+            aria-controls="mobile-menu"
+            aria-expanded="false">
+        <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/menu.svg")" alt="" />
+    </button>
+
+    <a href="@Url.RouteUrl(NopRouteNames.General.CUSTOMER_INFO)" class="header__btn">
+        <div class="header__btn-top">
+            <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/profile.svg")" alt="" class="header__btn-img">
+        </div>
+        <p class="header__btn-text">Профиль</p>
+    </a>
+
+    <a asp-route="@NopRouteNames.General.WISHLIST" class="header__btn">
+        <div class="header__btn-top">
+            <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/favorites.svg")" alt="" class="header__btn-img">
+        </div>
+        <p class="header__btn-text">Избранное</p>
+    </a>
+
+    <a href="@Url.RouteUrl(NopRouteNames.General.CART)" class="header__btn">
+        <div class="header__btn-top">
+            <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/cart.svg")" alt="" class="header__btn-img">
+            @if (cartCount > 0)
+            {
+                <span class="cart-badge">@cartCount</span>
+            }
+        </div>
+        <p class="header__btn-text">Корзина</p>
+    </a>
+</nav>

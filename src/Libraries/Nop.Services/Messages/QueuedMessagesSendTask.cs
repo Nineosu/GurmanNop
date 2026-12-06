@@ -47,8 +47,17 @@ public partial class QueuedMessagesSendTask : IScheduleTask
         foreach (var item in queuedEmails)
         {
             var emailAccount = await _emailAccountService.GetEmailAccountByIdAsync(item.Key);
+            if (emailAccount is null)
+            {
+                await _logger.ErrorAsync($"Email account #{item.Key} could not be loaded. {item.Count()} queued email(s) were skipped.");
+                continue;
+            }
 
-            foreach (var queuedEmail in item.Take(emailAccount.MaxNumberOfEmails))
+            //an email account created by the installation wizard may have MaxNumberOfEmails set to 0,
+            //and Take(0) would silently skip every queued message; treat non-positive values as unlimited
+            var maxNumberOfEmails = emailAccount.MaxNumberOfEmails > 0 ? emailAccount.MaxNumberOfEmails : int.MaxValue;
+
+            foreach (var queuedEmail in item.Take(maxNumberOfEmails))
             {
                 var bcc = string.IsNullOrWhiteSpace(queuedEmail.Bcc)
                     ? null

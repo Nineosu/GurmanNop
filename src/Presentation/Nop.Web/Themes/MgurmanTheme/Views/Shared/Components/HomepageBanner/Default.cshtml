@@ -1,21 +1,51 @@
-﻿<div class="main__banner">
+@{
+    var bannerImageUrl = Url.Content("~/Themes/MgurmanTheme/Content/images/main-banner.png");
+    var giftIconUrl = Url.Content("~/Themes/MgurmanTheme/Content/images/banner-ico.svg");
+}
+
+<div class="main__banner">
     <div class="swiper banner-slider">
         <div class="swiper-wrapper">
-            <div class="swiper-slide banner-slide">
-                <a href="#" class="slider-link">
-                    <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/main-banner.png")" alt="" class="banner__slide-img">
-                </a>
-            </div>
-            <div class="swiper-slide banner-slide">
-                <a href="#" class="slider-link">
-                    <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/main-banner.png")" alt="" class="banner__slide-img">
-                </a>
-            </div>
-            <div class="swiper-slide banner-slide">
-                <a href="#" class="slider-link">
-                    <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/main-banner.png")" alt="" class="banner__slide-img">
-                </a>
-            </div>
+            @for (var i = 0; i < 3; i++)
+            {
+                <div class="swiper-slide banner-slide">
+                    <a href="#" class="slider-link" aria-label="Бесплатная доставка при заказе от 3000 рублей">
+                        <img src="@bannerImageUrl"
+                             alt="Доставка продуктов по Симферополю, ЮБК и Севастополю"
+                             class="banner__slide-img" />
+
+                        <div class="banner-mobile">
+                            <p class="banner-mobile__title">
+                                Доставка продуктов по Симферополю, ЮБК и Севастополю
+                            </p>
+
+                            <p class="banner-mobile__subtitle">
+                                <img src="@giftIconUrl" alt="" class="banner-mobile__gift" aria-hidden="true" />
+                                <span>Бесплатная доставка при заказе от 3000 ₽</span>
+                            </p>
+
+                            <ul class="banner-mobile__cities">
+                                <li><span>Симферополь</span> <b>99 ₽</b></li>
+                                <li><span>Севастополь</span> <b>120 ₽</b></li>
+                                <li><span>Ялта</span> <b>200 ₽</b></li>
+                            </ul>
+
+                            <p class="banner-mobile__note">
+                                Заказы после 19:00 доставляются на следующий день
+                            </p>
+
+                            <div class="banner-mobile__footer">
+                                <span class="banner-mobile__cta">
+                                    Оформи прямо сейчас
+                                    <b>mgurman.ru</b>
+                                </span>
+
+                                <span class="banner-mobile__phone">+7 978 983 02 85</span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            }
         </div>
         <div class="swiper-pagination"></div>
     </div>

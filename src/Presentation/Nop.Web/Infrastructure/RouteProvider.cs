@@ -211,6 +211,16 @@ public partial class RouteProvider : BaseRouteProvider, IRouteProvider
             pattern: $"addproducttocart/details/{{productId:min(0)}}/{{shoppingCartTypeId:min(0)}}",
             defaults: new { controller = "ShoppingCart", action = "AddProductToCart_Details" });
 
+        //add product to wishlist (without attributes and quantity). used on catalog and product details pages. (AJAX)
+        endpointRouteBuilder.MapControllerRoute(name: NopRouteNames.Ajax.ADD_PRODUCT_TO_WISHLIST_CATALOG,
+            pattern: $"addproducttowishlist/catalog/{{productId:min(0)}}",
+            defaults: new { controller = "ShoppingCart", action = "AddProductToWishlist_Catalog" });
+
+        //get product identifiers added to the wishlist. (AJAX)
+        endpointRouteBuilder.MapControllerRoute(name: NopRouteNames.Ajax.GET_WISHLIST_PRODUCT_IDS,
+            pattern: $"getwishlistproductids",
+            defaults: new { controller = "ShoppingCart", action = "GetWishlistProductIds" });
+
         //move product to custom wishlist - catalog/product detail page. (AJAX)
         endpointRouteBuilder.MapControllerRoute(name: NopRouteNames.Ajax.MOVE_PRODUCT_TO_CUSTOM_WISHLIST,
             pattern: $"moveproducttocustomwishlist/{{productId:min(0)}}",

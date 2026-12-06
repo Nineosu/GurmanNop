@@ -702,7 +702,9 @@ public partial class InstallationService
                     Port = 25,
                     Username = "123",
                     Password = "123",
-                    EnableSsl = false
+                    EnableSsl = false,
+                    //a zero value makes the "Send emails" task silently skip all queued messages
+                    MaxNumberOfEmails = 50
                 }
             };
 
