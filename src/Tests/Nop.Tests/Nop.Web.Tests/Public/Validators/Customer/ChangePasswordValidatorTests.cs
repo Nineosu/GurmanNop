@@ -61,7 +61,7 @@ public class ChangePasswordValidatorTests : BaseNopTest
     {
         var model = new ChangePasswordModel
         {
-            NewPassword = "new password"
+            NewPassword = "NewPassword1!"
         };
         //we know that new password should equal confirmation password
         model.ConfirmNewPassword = model.NewPassword;
@@ -85,7 +85,7 @@ public class ChangePasswordValidatorTests : BaseNopTest
     {
         var model = new ChangePasswordModel
         {
-            ConfirmNewPassword = "some password"
+            ConfirmNewPassword = "SomePassword1!"
         };
         //we know that new password should equal confirmation password
         model.NewPassword = model.ConfirmNewPassword;
@@ -97,8 +97,8 @@ public class ChangePasswordValidatorTests : BaseNopTest
     {
         var model = new ChangePasswordModel
         {
-            NewPassword = "some password",
-            ConfirmNewPassword = "another password"
+            NewPassword = "SomePassword1!",
+            ConfirmNewPassword = "AnotherPassword2@"
         };
         _validator.TestValidate(model).ShouldHaveValidationErrorFor(x => x.ConfirmNewPassword);
     }
@@ -108,8 +108,8 @@ public class ChangePasswordValidatorTests : BaseNopTest
     {
         var model = new ChangePasswordModel
         {
-            NewPassword = "some password",
-            ConfirmNewPassword = "some password"
+            NewPassword = "SomePassword1!",
+            ConfirmNewPassword = "SomePassword1!"
         };
         _validator.TestValidate(model).ShouldNotHaveValidationErrorFor(x => x.NewPassword);
     }

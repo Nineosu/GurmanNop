@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Nop.Core;
 using Nop.Web.Framework.Models;
+using Nop.Web.Framework.Mvc;
 using Nop.Web.Framework.Mvc.ModelBinding;
 
 namespace Nop.Web.Models.Customer;
@@ -25,6 +26,11 @@ public partial record CustomerInfoModel : BaseNopModel
     [DataType(DataType.EmailAddress)]
     [NopResourceDisplayName("Account.Fields.EmailToRevalidate")]
     public string EmailToRevalidate { get; set; }
+
+    [NoTrim]
+    [DataType(DataType.Password)]
+    [NopResourceDisplayName("Account.ChangePassword.Fields.OldPassword")]
+    public string CurrentPassword { get; set; }
 
     public bool CheckUsernameAvailabilityEnabled { get; set; }
     public bool AllowUsersToChangeUsernames { get; set; }

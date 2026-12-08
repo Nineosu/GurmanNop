@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Razor;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Newtonsoft.Json.Serialization;
@@ -119,18 +120,49 @@ public static class ServiceCollectionExtensions
         {
             var settings = Singleton<AppSettings>.Instance.Get<CommonConfig>();
 
-            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
-                RateLimitPartition.GetFixedWindowLimiter(
-                    partitionKey: httpContext.User.Identity?.Name ?? httpContext.Request.Headers.Host.ToString(),
-                    factory: partition => new FixedWindowRateLimiterOptions
-                    {
-                        AutoReplenishment = true,
-                        PermitLimit = settings.PermitLimit,
-                        QueueLimit = settings.QueueCount,
-                        Window = TimeSpan.FromMinutes(1)
-                    }));
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
-            options.RejectionStatusCode = settings.RejectionStatusCode;
+            //the global limiter is disabled by default (PermitLimit = 0) and is applied only when explicitly enabled
+            if (settings.PermitLimit > 0)
+            {
+                options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        partitionKey: httpContext.User.Identity?.Name
+                            ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                            ?? "unknown",
+                        factory: partition => new FixedWindowRateLimiterOptions
+                        {
+                            AutoReplenishment = true,
+                            PermitLimit = settings.PermitLimit,
+                            QueueLimit = settings.QueueCount,
+                            Window = TimeSpan.FromMinutes(1)
+                        }));
+            }
+
+            //named policies protect the account endpoints independently of the global limiter
+            static string getClientPartitionKey(HttpContext httpContext)
+            {
+                return httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            }
+
+            void addPolicy(string policyName, int permitLimit)
+            {
+                options.AddPolicy(policyName, httpContext =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        partitionKey: getClientPartitionKey(httpContext),
+                        factory: partition => new FixedWindowRateLimiterOptions
+                        {
+                            AutoReplenishment = true,
+                            PermitLimit = permitLimit,
+                            QueueLimit = 0,
+                            Window = TimeSpan.FromMinutes(1)
+                        }));
+            }
+
+            addPolicy(NopRateLimitingDefaults.LoginPolicy, NopRateLimitingDefaults.LoginPermitLimit);
+            addPolicy(NopRateLimitingDefaults.PasswordRecoveryPolicy, NopRateLimitingDefaults.PasswordRecoveryPermitLimit);
+            addPolicy(NopRateLimitingDefaults.PasswordRecoveryConfirmPolicy, NopRateLimitingDefaults.PasswordRecoveryConfirmPermitLimit);
+            addPolicy(NopRateLimitingDefaults.RegistrationPolicy, NopRateLimitingDefaults.RegistrationPermitLimit);
         });
 
         engine.ConfigureServices(services, builder.Configuration);
@@ -267,6 +299,7 @@ public static class ServiceCollectionExtensions
             options.Cookie.Name = $"{NopCookieDefaults.Prefix}{NopCookieDefaults.AuthenticationCookie}";
             options.Cookie.HttpOnly = true;
             options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+            options.Cookie.SameSite = SameSiteMode.Lax;
             options.LoginPath = NopAuthenticationDefaults.LoginPath;
             options.AccessDeniedPath = NopAuthenticationDefaults.AccessDeniedPath;
             options.ReturnUrlParameter = NopAuthenticationDefaults.ReturnUrlParameter;
@@ -278,6 +311,7 @@ public static class ServiceCollectionExtensions
             options.Cookie.Name = $"{NopCookieDefaults.Prefix}{NopCookieDefaults.ExternalAuthenticationCookie}";
             options.Cookie.HttpOnly = true;
             options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+            options.Cookie.SameSite = SameSiteMode.Lax;
             options.LoginPath = NopAuthenticationDefaults.LoginPath;
             options.AccessDeniedPath = NopAuthenticationDefaults.AccessDeniedPath;
             options.ReturnUrlParameter = NopAuthenticationDefaults.ReturnUrlParameter;

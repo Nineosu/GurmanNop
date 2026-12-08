@@ -112,6 +112,11 @@
                             </span>
                         </div>
                     }
+                    <div class="inputs">
+                        <label asp-for="CurrentPassword" asp-postfix=":"></label>
+                        <input asp-for="CurrentPassword" autocomplete="current-password" />
+                        <span asp-validation-for="CurrentPassword"></span>
+                    </div>
                     @if (Model.UsernamesEnabled)
                     {
                         if (Model.AllowUsersToChangeUsernames)

@@ -137,6 +137,30 @@
                         <span asp-validation-for="Email"></span>
                     </div>
 
+                    @if (!string.IsNullOrEmpty(Model.EmailToRevalidate))
+                    {
+                        <div class="input-group input-group_column">
+                            <span class="profile-form__note">
+                                Новый e-mail ожидает подтверждения: @Model.EmailToRevalidate
+                            </span>
+                        </div>
+                    }
+
+                    <div class="input-group input-group_column">
+                        <div class="input-wrapper">
+                            <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/account-ico-2.svg")"
+                                 alt=""
+                                 class="profile-form__icon">
+
+                            <input asp-for="CurrentPassword"
+                                   class="profile-form__input"
+                                   placeholder="Текущий пароль (для смены e-mail)"
+                                   autocomplete="current-password" />
+                        </div>
+
+                        <span asp-validation-for="CurrentPassword"></span>
+                    </div>
+
                     @if (Model.PhoneEnabled)
                     {
                         <div class="input-group input-group_column">

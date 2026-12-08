@@ -1,5 +1,6 @@
 ﻿using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Primitives;
 using Nop.Core;
 using Nop.Core.Domain;
@@ -33,6 +34,7 @@ using Nop.Services.Messages;
 using Nop.Services.Orders;
 using Nop.Services.Security;
 using Nop.Services.Tax;
+using Nop.Core.Security;
 using Nop.Web.Factories;
 using Nop.Web.Framework;
 using Nop.Web.Framework.Controllers;
@@ -52,6 +54,7 @@ public partial class CustomerController : BasePublicController
     protected readonly CaptchaSettings _captchaSettings;
     protected readonly CustomerSettings _customerSettings;
     protected readonly DateTimeSettings _dateTimeSettings;
+    protected readonly ExternalAuthenticationSettings _externalAuthenticationSettings;
     protected readonly ForumSettings _forumSettings;
     protected readonly GdprSettings _gdprSettings;
     protected readonly HtmlEncoder _htmlEncoder;
@@ -104,6 +107,7 @@ public partial class CustomerController : BasePublicController
         CaptchaSettings captchaSettings,
         CustomerSettings customerSettings,
         DateTimeSettings dateTimeSettings,
+        ExternalAuthenticationSettings externalAuthenticationSettings,
         ForumSettings forumSettings,
         GdprSettings gdprSettings,
         HtmlEncoder htmlEncoder,
@@ -151,6 +155,7 @@ public partial class CustomerController : BasePublicController
         _captchaSettings = captchaSettings;
         _customerSettings = customerSettings;
         _dateTimeSettings = dateTimeSettings;
+        _externalAuthenticationSettings = externalAuthenticationSettings;
         _forumSettings = forumSettings;
         _gdprSettings = gdprSettings;
         _htmlEncoder = htmlEncoder;
@@ -435,6 +440,7 @@ public partial class CustomerController : BasePublicController
 
     [HttpPost]
     [ValidateCaptcha]
+    [EnableRateLimiting(NopRateLimitingDefaults.LoginPolicy)]
     //available even when a store is closed
     [CheckAccessClosedStore(ignore: true)]
     //available even when navigation is not allowed
@@ -477,23 +483,8 @@ public partial class CustomerController : BasePublicController
                         customerMultiFactorAuthenticationInfo);
                     return RedirectToRoute(NopRouteNames.Standard.MULTIFACTOR_VERIFICATION);
                 }
-                case CustomerLoginResults.CustomerNotExist:
-                    ModelState.AddModelError("", await _localizationService.GetResourceAsync("Account.Login.WrongCredentials.CustomerNotExist"));
-                    break;
-                case CustomerLoginResults.Deleted:
-                    ModelState.AddModelError("", await _localizationService.GetResourceAsync("Account.Login.WrongCredentials.Deleted"));
-                    break;
-                case CustomerLoginResults.NotActive:
-                    ModelState.AddModelError("", await _localizationService.GetResourceAsync("Account.Login.WrongCredentials.NotActive"));
-                    break;
-                case CustomerLoginResults.NotRegistered:
-                    ModelState.AddModelError("", await _localizationService.GetResourceAsync("Account.Login.WrongCredentials.NotRegistered"));
-                    break;
-                case CustomerLoginResults.LockedOut:
-                    ModelState.AddModelError("", await _localizationService.GetResourceAsync("Account.Login.WrongCredentials.LockedOut"));
-                    break;
-                case CustomerLoginResults.WrongPassword:
                 default:
+                    //use a single message for all failure reasons to prevent account enumeration
                     ModelState.AddModelError("", await _localizationService.GetResourceAsync("Account.Login.WrongCredentials"));
                     break;
             }
@@ -625,6 +616,7 @@ public partial class CustomerController : BasePublicController
     [ValidateCaptcha]
     [HttpPost, ActionName("PasswordRecovery")]
     [FormValueRequired("send-email")]
+    [EnableRateLimiting(NopRateLimitingDefaults.PasswordRecoveryPolicy)]
     //available even when navigation is not allowed
     [CheckAccessPublicStore(ignore: true)]
     //available even when a store is closed
@@ -642,24 +634,32 @@ public partial class CustomerController : BasePublicController
             var customer = await _customerService.GetCustomerByEmailAsync(model.Email);
             if (customer != null && customer.Active && !customer.Deleted)
             {
-                //save token and current date
-                var passwordRecoveryToken = Guid.NewGuid();
-                await _genericAttributeService.SaveAttributeAsync(customer, NopCustomerDefaults.PasswordRecoveryTokenAttribute,
-                    passwordRecoveryToken.ToString());
-                DateTime? generatedDateTime = DateTime.UtcNow;
-                await _genericAttributeService.SaveAttributeAsync(customer,
-                    NopCustomerDefaults.PasswordRecoveryTokenDateGeneratedAttribute, generatedDateTime);
+                //do not regenerate the token too often, it prevents an attacker from constantly
+                //invalidating the victim's recovery link and reduces email flooding
+                var existingToken = await _genericAttributeService.GetAttributeAsync<string>(customer, NopCustomerDefaults.PasswordRecoveryTokenAttribute);
+                var generatedDateTime = await _genericAttributeService.GetAttributeAsync<DateTime?>(customer, NopCustomerDefaults.PasswordRecoveryTokenDateGeneratedAttribute);
+                var canSendNewToken = string.IsNullOrEmpty(existingToken)
+                    || !generatedDateTime.HasValue
+                    || (DateTime.UtcNow - generatedDateTime.Value).TotalSeconds >= 60;
 
-                //send email
-                await _workflowMessageService.SendCustomerPasswordRecoveryMessageAsync(customer,
-                    (await _workContext.GetWorkingLanguageAsync()).Id);
+                if (canSendNewToken)
+                {
+                    //save token and current date
+                    var passwordRecoveryToken = Guid.NewGuid();
+                    await _genericAttributeService.SaveAttributeAsync(customer, NopCustomerDefaults.PasswordRecoveryTokenAttribute,
+                        passwordRecoveryToken.ToString());
+                    generatedDateTime = DateTime.UtcNow;
+                    await _genericAttributeService.SaveAttributeAsync(customer,
+                        NopCustomerDefaults.PasswordRecoveryTokenDateGeneratedAttribute, generatedDateTime);
 
-                _notificationService.SuccessNotification(await _localizationService.GetResourceAsync("Account.PasswordRecovery.EmailHasBeenSent"));
+                    //send email
+                    await _workflowMessageService.SendCustomerPasswordRecoveryMessageAsync(customer,
+                        (await _workContext.GetWorkingLanguageAsync()).Id);
+                }
             }
-            else
-            {
-                _notificationService.ErrorNotification(await _localizationService.GetResourceAsync("Account.PasswordRecovery.EmailNotFound"));
-            }
+
+            //always show the same message, regardless of whether the account exists
+            _notificationService.SuccessNotification(await _localizationService.GetResourceAsync("Account.PasswordRecovery.EmailHasBeenSent"));
         }
 
         model = await _customerModelFactory.PreparePasswordRecoveryModelAsync(model);
@@ -671,36 +671,24 @@ public partial class CustomerController : BasePublicController
     [CheckAccessPublicStore(ignore: true)]
     //available even when a store is closed
     [CheckAccessClosedStore(ignore: true)]
+    [EnableRateLimiting(NopRateLimitingDefaults.PasswordRecoveryConfirmPolicy)]
     public virtual async Task<IActionResult> PasswordRecoveryConfirm(string token, string email, Guid guid)
     {
         //For backward compatibility with previous versions where email was used as a parameter in the URL
         var customer = await _customerService.GetCustomerByEmailAsync(email)
                        ?? await _customerService.GetCustomerByGuidAsync(guid);
 
-        if (customer == null)
-            return RedirectToRoute(NopRouteNames.General.HOMEPAGE);
-
         var model = new PasswordRecoveryConfirmModel { ReturnUrl = Url.RouteUrl(NopRouteNames.General.HOMEPAGE) };
-        if (string.IsNullOrEmpty(await _genericAttributeService.GetAttributeAsync<string>(customer, NopCustomerDefaults.PasswordRecoveryTokenAttribute)))
-        {
-            model.DisablePasswordChanging = true;
-            model.Result = await _localizationService.GetResourceAsync("Account.PasswordRecovery.PasswordAlreadyHasBeenChanged");
-            return View(model);
-        }
 
-        //validate token
-        if (!await _customerService.IsPasswordRecoveryTokenValidAsync(customer, token))
+        //do not disclose whether the account exists, whether the password has already been changed
+        //or whether the token is wrong/expired; use a single neutral response
+        if (customer == null
+            || string.IsNullOrEmpty(await _genericAttributeService.GetAttributeAsync<string>(customer, NopCustomerDefaults.PasswordRecoveryTokenAttribute))
+            || !await _customerService.IsPasswordRecoveryTokenValidAsync(customer, token)
+            || await _customerService.IsPasswordRecoveryLinkExpiredAsync(customer))
         {
             model.DisablePasswordChanging = true;
             model.Result = await _localizationService.GetResourceAsync("Account.PasswordRecovery.WrongToken");
-            return View(model);
-        }
-
-        //validate token expiration date
-        if (await _customerService.IsPasswordRecoveryLinkExpiredAsync(customer))
-        {
-            model.DisablePasswordChanging = true;
-            model.Result = await _localizationService.GetResourceAsync("Account.PasswordRecovery.LinkExpired");
             return View(model);
         }
 
@@ -713,30 +701,22 @@ public partial class CustomerController : BasePublicController
     [CheckAccessPublicStore(ignore: true)]
     //available even when a store is closed
     [CheckAccessClosedStore(ignore: true)]
+    [EnableRateLimiting(NopRateLimitingDefaults.PasswordRecoveryConfirmPolicy)]
     public virtual async Task<IActionResult> PasswordRecoveryConfirmPOST(string token, string email, Guid guid, PasswordRecoveryConfirmModel model)
     {
         //For backward compatibility with previous versions where email was used as a parameter in the URL
         var customer = await _customerService.GetCustomerByEmailAsync(email)
                        ?? await _customerService.GetCustomerByGuidAsync(guid);
 
-        if (customer == null)
-            return RedirectToRoute(NopRouteNames.General.HOMEPAGE);
-
         model.ReturnUrl = Url.RouteUrl(NopRouteNames.General.HOMEPAGE);
 
-        //validate token
-        if (!await _customerService.IsPasswordRecoveryTokenValidAsync(customer, token))
+        //use a single neutral response for a missing account, a wrong token and an expired link
+        if (customer == null
+            || !await _customerService.IsPasswordRecoveryTokenValidAsync(customer, token)
+            || await _customerService.IsPasswordRecoveryLinkExpiredAsync(customer))
         {
             model.DisablePasswordChanging = true;
             model.Result = await _localizationService.GetResourceAsync("Account.PasswordRecovery.WrongToken");
-            return View(model);
-        }
-
-        //validate token expiration date
-        if (await _customerService.IsPasswordRecoveryLinkExpiredAsync(customer))
-        {
-            model.DisablePasswordChanging = true;
-            model.Result = await _localizationService.GetResourceAsync("Account.PasswordRecovery.LinkExpired");
             return View(model);
         }
 
@@ -755,6 +735,9 @@ public partial class CustomerController : BasePublicController
 
         await _customerActivityService.InsertActivityAsync(customer, "PublicStore.PasswordChanged", await
             _localizationService.GetResourceAsync("ActivityLog.PublicStore.PasswordChanged"));
+
+        //notify the customer about the password change
+        await _workflowMessageService.SendCustomerPasswordChangedNotificationAsync(customer, (await _workContext.GetWorkingLanguageAsync()).Id);
 
         //authenticate customer after changing password
         await _customerRegistrationService.SignInCustomerAsync(customer, null, true);
@@ -785,6 +768,7 @@ public partial class CustomerController : BasePublicController
     [HttpPost]
     [ValidateCaptcha]
     [ValidateHoneypot]
+    [EnableRateLimiting(NopRateLimitingDefaults.RegistrationPolicy)]
     //available even when navigation is not allowed
     [CheckAccessPublicStore(ignore: true)]
     public virtual async Task<IActionResult> Register(RegisterModel model, string returnUrl, bool captchaValid, IFormCollection form)
@@ -1148,13 +1132,9 @@ public partial class CustomerController : BasePublicController
 
         var model = new AccountActivationModel { ReturnUrl = Url.RouteUrl(NopRouteNames.General.HOMEPAGE) };
         var cToken = await _genericAttributeService.GetAttributeAsync<string>(customer, NopCustomerDefaults.AccountActivationTokenAttribute);
-        if (string.IsNullOrEmpty(cToken))
-        {
-            model.Result = await _localizationService.GetResourceAsync("Account.AccountActivation.AlreadyActivated");
-            return View(model);
-        }
 
-        if (!cToken.Equals(token, StringComparison.InvariantCultureIgnoreCase))
+        //do not disclose whether the account exists or has already been activated
+        if (string.IsNullOrEmpty(cToken) || !cToken.Equals(token, StringComparison.InvariantCultureIgnoreCase))
             return RedirectToRoute(NopRouteNames.General.HOMEPAGE);
 
         //activate user account
@@ -1234,6 +1214,14 @@ public partial class CustomerController : BasePublicController
             ValidateRequiredConsents(consents, form);
         }
 
+        //changing the account email requires the current password
+        var emailChanged = !string.Equals(customer.Email, model.Email, StringComparison.InvariantCultureIgnoreCase);
+        if (ModelState.IsValid && emailChanged && !await _customerRegistrationService.ValidatePasswordAsync(customer, model.CurrentPassword))
+        {
+            ModelState.AddModelError(nameof(model.CurrentPassword),
+                await _localizationService.GetResourceAsync("Account.ChangePassword.Errors.OldPasswordDoesntMatch"));
+        }
+
         try
         {
             if (ModelState.IsValid)
@@ -1255,19 +1243,17 @@ public partial class CustomerController : BasePublicController
                 }
                 //email
                 var email = model.Email;
-                if (!customer.Email.Equals(email, StringComparison.InvariantCultureIgnoreCase))
+                if (emailChanged)
                 {
-                    //change email
-                    var requireValidation = _customerSettings.UserRegistrationType == UserRegistrationType.EmailValidation;
-                    await _customerRegistrationService.SetEmailAsync(customer, email, requireValidation);
+                    var oldEmail = customer.Email;
 
-                    //do not authenticate users in impersonation mode
-                    if (_workContext.OriginalCustomerIfImpersonated == null)
-                    {
-                        //re-authenticate (if usernames are disabled)
-                        if (!_customerSettings.UsernamesEnabled && !requireValidation)
-                            await _authenticationService.SignInAsync(customer, true);
-                    }
+                    //changing the account email always requires confirmation of the new address,
+                    //regardless of the store registration type
+                    await _customerRegistrationService.SetEmailAsync(customer, email, true);
+
+                    //notify the old address so that its owner can detect an unauthorized change
+                    await _workflowMessageService.SendCustomerEmailChangedNotificationAsync(customer, oldEmail, email,
+                        (await _workContext.GetWorkingLanguageAsync()).Id);
                 }
 
                 //properties
@@ -1403,13 +1389,21 @@ public partial class CustomerController : BasePublicController
     [HttpPost]
     public virtual async Task<IActionResult> RemoveExternalAssociation(int id)
     {
-        if (!await _customerService.IsRegisteredAsync(await _workContext.GetCurrentCustomerAsync()))
+        var customer = await _workContext.GetCurrentCustomerAsync();
+        if (!await _customerService.IsRegisteredAsync(customer))
             return Challenge();
+
+        //do not allow removing associations when the store owner has disabled it
+        if (!_externalAuthenticationSettings.AllowCustomersToRemoveAssociations)
+            return Json(new
+            {
+                redirect = Url.RouteUrl(NopRouteNames.General.CUSTOMER_INFO),
+            });
 
         //ensure it's our record
         var ear = await _externalAuthenticationService.GetExternalAuthenticationRecordByIdAsync(id);
 
-        if (ear == null)
+        if (ear == null || ear.CustomerId != customer.Id)
         {
             return Json(new
             {
@@ -1438,19 +1432,12 @@ public partial class CustomerController : BasePublicController
 
         var model = new EmailRevalidationModel { ReturnUrl = Url.RouteUrl(NopRouteNames.General.HOMEPAGE) };
         var cToken = await _genericAttributeService.GetAttributeAsync<string>(customer, NopCustomerDefaults.EmailRevalidationTokenAttribute);
-        if (string.IsNullOrEmpty(cToken))
-        {
-            model.Result = await _localizationService.GetResourceAsync("Account.EmailRevalidation.AlreadyChanged");
-            return View(model);
-        }
 
-        if (!cToken.Equals(token, StringComparison.InvariantCultureIgnoreCase))
+        //do not disclose whether the account exists or whether the email has already been validated
+        if (string.IsNullOrEmpty(cToken) || !cToken.Equals(token, StringComparison.InvariantCultureIgnoreCase))
             return RedirectToRoute(NopRouteNames.General.HOMEPAGE);
 
         if (string.IsNullOrEmpty(customer.EmailToRevalidate))
-            return RedirectToRoute(NopRouteNames.General.HOMEPAGE);
-
-        if (_customerSettings.UserRegistrationType != UserRegistrationType.EmailValidation)
             return RedirectToRoute(NopRouteNames.General.HOMEPAGE);
 
         //change email
@@ -1708,6 +1695,9 @@ public partial class CustomerController : BasePublicController
 
                 await _customerActivityService.InsertActivityAsync(customer, "PublicStore.PasswordChanged", await
                     _localizationService.GetResourceAsync("ActivityLog.PublicStore.PasswordChanged"));
+
+                //notify the customer about the password change
+                await _workflowMessageService.SendCustomerPasswordChangedNotificationAsync(customer, (await _workContext.GetWorkingLanguageAsync()).Id);
 
                 //authenticate customer after changing password
                 await _customerRegistrationService.SignInCustomerAsync(customer, null, true);

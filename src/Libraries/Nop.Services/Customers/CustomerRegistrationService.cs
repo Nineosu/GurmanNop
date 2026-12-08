@@ -126,6 +126,17 @@ public partial class CustomerRegistrationService : ICustomerRegistrationService
         return customerPassword.Password.Equals(savedPassword);
     }
 
+    /// <summary>
+    /// Performs a dummy password hash calculation to reduce the timing difference
+    /// between an existing and a non-existing customer during login
+    /// </summary>
+    /// <param name="password">Entered password</param>
+    protected virtual void PerformDummyPasswordHash(string password)
+    {
+        var saltKey = _encryptionService.CreateSaltKey(NopCustomerServicesDefaults.PasswordSaltKeySize);
+        _encryptionService.CreatePasswordHash(password ?? string.Empty, saltKey, _customerSettings.HashedPasswordFormat);
+    }
+
     #endregion
 
     #region Methods
@@ -146,17 +157,33 @@ public partial class CustomerRegistrationService : ICustomerRegistrationService
             await _customerService.GetCustomerByEmailAsync(usernameOrEmail);
 
         if (customer == null)
+        {
+            //mitigate user enumeration through the response time
+            PerformDummyPasswordHash(password);
             return CustomerLoginResults.CustomerNotExist;
+        }
         if (customer.Deleted)
+        {
+            PerformDummyPasswordHash(password);
             return CustomerLoginResults.Deleted;
+        }
         if (!customer.Active)
+        {
+            PerformDummyPasswordHash(password);
             return CustomerLoginResults.NotActive;
+        }
         //only registered can login
         if (!await _customerService.IsRegisteredAsync(customer))
+        {
+            PerformDummyPasswordHash(password);
             return CustomerLoginResults.NotRegistered;
+        }
         //check whether a customer is locked out
         if (customer.CannotLoginUntilDateUtc.HasValue && customer.CannotLoginUntilDateUtc.Value > DateTime.UtcNow)
+        {
+            PerformDummyPasswordHash(password);
             return CustomerLoginResults.LockedOut;
+        }
 
         if (!PasswordsMatch(await _customerService.GetCurrentPasswordAsync(customer.Id), password))
         {
@@ -407,10 +434,33 @@ public partial class CustomerRegistrationService : ICustomerRegistrationService
             await _customerService.UpdateCustomerAsync(customer);
         }
 
+        //the old password recovery link must not stay valid after the password has been changed
+        await _genericAttributeService.SaveAttributeAsync<string>(customer, NopCustomerDefaults.PasswordRecoveryTokenAttribute, string.Empty);
+        await _genericAttributeService.SaveAttributeAsync<DateTime?>(customer, NopCustomerDefaults.PasswordRecoveryTokenDateGeneratedAttribute, null);
+
         //publish event
         await _eventPublisher.PublishAsync(new CustomerPasswordChangedEvent(customerPassword));
 
         return result;
+    }
+
+    /// <summary>
+    /// Validate a customer password
+    /// </summary>
+    /// <param name="customer">Customer</param>
+    /// <param name="password">Password to validate</param>
+    /// <returns>
+    /// A task that represents the asynchronous operation
+    /// The task result contains true if the password matches the current one; otherwise false
+    /// </returns>
+    public virtual async Task<bool> ValidatePasswordAsync(Customer customer, string password)
+    {
+        ArgumentNullException.ThrowIfNull(customer);
+
+        if (string.IsNullOrEmpty(password))
+            return false;
+
+        return PasswordsMatch(await _customerService.GetCurrentPasswordAsync(customer.Id), password);
     }
 
     /// <summary>
@@ -500,6 +550,10 @@ public partial class CustomerRegistrationService : ICustomerRegistrationService
         {
             customer.Email = newEmail;
             await _customerService.UpdateCustomerAsync(customer);
+
+            //the account identifier has changed, so any pending password recovery link must be invalidated
+            await _genericAttributeService.SaveAttributeAsync<string>(customer, NopCustomerDefaults.PasswordRecoveryTokenAttribute, string.Empty);
+            await _genericAttributeService.SaveAttributeAsync<DateTime?>(customer, NopCustomerDefaults.PasswordRecoveryTokenDateGeneratedAttribute, null);
 
             if (string.IsNullOrEmpty(oldEmail) || oldEmail.Equals(newEmail, StringComparison.InvariantCultureIgnoreCase))
                 return;

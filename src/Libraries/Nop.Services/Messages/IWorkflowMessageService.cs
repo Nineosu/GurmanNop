@@ -29,6 +29,30 @@ public partial interface IWorkflowMessageService
     Task<IList<int>> SendCustomerFailedLoginAttemptNotificationAsync(Customer customer, int languageId);
 
     /// <summary>
+    /// Sends a password changed notification message to a customer
+    /// </summary>
+    /// <param name="customer">Customer instance</param>
+    /// <param name="languageId">Message language identifier</param>
+    /// <returns>
+    /// A task that represents the asynchronous operation
+    /// The task result contains the queued email identifiers
+    /// </returns>
+    Task<IList<int>> SendCustomerPasswordChangedNotificationAsync(Customer customer, int languageId);
+
+    /// <summary>
+    /// Sends an email changed notification message to the old customer email address
+    /// </summary>
+    /// <param name="customer">Customer instance</param>
+    /// <param name="oldEmail">The previous customer email address</param>
+    /// <param name="newEmail">The requested new customer email address</param>
+    /// <param name="languageId">Message language identifier</param>
+    /// <returns>
+    /// A task that represents the asynchronous operation
+    /// The task result contains the queued email identifiers
+    /// </returns>
+    Task<IList<int>> SendCustomerEmailChangedNotificationAsync(Customer customer, string oldEmail, string newEmail, int languageId);
+
+    /// <summary>
     /// Sends 'New customer' notification message to a store owner
     /// </summary>
     /// <param name="customer">Customer instance</param>

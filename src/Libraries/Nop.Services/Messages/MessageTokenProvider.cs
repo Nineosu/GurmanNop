@@ -1634,6 +1634,8 @@ public partial class MessageTokenProvider : IMessageTokenProvider
             MessageTemplateSystemNames.CUSTOMER_EMAIL_VALIDATION_MESSAGE or
             MessageTemplateSystemNames.CUSTOMER_EMAIL_REVALIDATION_MESSAGE or
             MessageTemplateSystemNames.CUSTOMER_PASSWORD_RECOVERY_MESSAGE or
+            MessageTemplateSystemNames.CUSTOMER_PASSWORD_CHANGED_NOTIFICATION or
+            MessageTemplateSystemNames.CUSTOMER_EMAIL_CHANGED_NOTIFICATION or
             MessageTemplateSystemNames.DELETE_CUSTOMER_REQUEST_STORE_OWNER_NOTIFICATION => new[] { TokenGroupNames.StoreTokens, TokenGroupNames.CustomerTokens },
 
             MessageTemplateSystemNames.ORDER_PLACED_VENDOR_NOTIFICATION or

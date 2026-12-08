@@ -147,7 +147,7 @@ public class RegisterValidatorTests : BaseNopTest
     {
         var model = new RegisterModel
         {
-            Password = "password"
+            Password = "Password1!"
         };
         //we know that password should equal confirmation password
         model.ConfirmPassword = model.Password;
@@ -171,7 +171,7 @@ public class RegisterValidatorTests : BaseNopTest
     {
         var model = new RegisterModel
         {
-            ConfirmPassword = "some password"
+            ConfirmPassword = "SomePassword1!"
         };
         //we know that new password should equal confirmation password
         model.Password = model.ConfirmPassword;
@@ -183,8 +183,8 @@ public class RegisterValidatorTests : BaseNopTest
     {
         var model = new RegisterModel
         {
-            Password = "some password",
-            ConfirmPassword = "another password"
+            Password = "SomePassword1!",
+            ConfirmPassword = "AnotherPassword2@"
         };
         _validator.TestValidate(model).ShouldHaveValidationErrorFor(x => x.ConfirmPassword);
     }
@@ -194,8 +194,8 @@ public class RegisterValidatorTests : BaseNopTest
     {
         var model = new RegisterModel
         {
-            Password = "some password",
-            ConfirmPassword = "some password"
+            Password = "SomePassword1!",
+            ConfirmPassword = "SomePassword1!"
         };
         _validator.TestValidate(model).ShouldNotHaveValidationErrorFor(x => x.Password);
     }

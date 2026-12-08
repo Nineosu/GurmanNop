@@ -40,6 +40,17 @@ public partial interface ICustomerRegistrationService
     Task<ChangePasswordResult> ChangePasswordAsync(ChangePasswordRequest request);
 
     /// <summary>
+    /// Validate a customer password
+    /// </summary>
+    /// <param name="customer">Customer</param>
+    /// <param name="password">Password to validate</param>
+    /// <returns>
+    /// A task that represents the asynchronous operation
+    /// The task result contains true if the password matches the current one; otherwise false
+    /// </returns>
+    Task<bool> ValidatePasswordAsync(Customer customer, string password);
+
+    /// <summary>
     /// Login passed user
     /// </summary>
     /// <param name="customer">User to login</param>

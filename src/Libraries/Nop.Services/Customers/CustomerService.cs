@@ -1499,15 +1499,17 @@ public partial class CustomerService : ICustomerService
     {
         ArgumentNullException.ThrowIfNull(customer);
 
-        if (_customerSettings.PasswordRecoveryLinkDaysValid == 0)
-            return false;
+        //a zero value must not make the link permanent; fall back to a sane default
+        var validDays = _customerSettings.PasswordRecoveryLinkDaysValid > 0
+            ? _customerSettings.PasswordRecoveryLinkDaysValid
+            : 1;
 
         var generatedDate = await _genericAttributeService.GetAttributeAsync<DateTime?>(customer, NopCustomerDefaults.PasswordRecoveryTokenDateGeneratedAttribute);
         if (!generatedDate.HasValue)
-            return false;
+            return true;
 
         var daysPassed = (DateTime.UtcNow - generatedDate.Value).TotalDays;
-        if (daysPassed > _customerSettings.PasswordRecoveryLinkDaysValid)
+        if (daysPassed > validDays)
             return true;
 
         return false;

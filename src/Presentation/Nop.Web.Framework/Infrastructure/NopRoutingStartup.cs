@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Nop.Core.Configuration;
 using Nop.Core.Infrastructure;
 
 namespace Nop.Web.Framework.Infrastructure;
@@ -29,9 +28,9 @@ public partial class NopRoutingStartup : INopStartup
         //add the RoutingMiddleware
         application.UseRouting();
 
-        var commonConfig = Singleton<AppSettings>.Instance.Get<CommonConfig>();
-        if (commonConfig.PermitLimit > 0)
-            application.UseRateLimiter();
+        //rate limiting is always enabled because named policies protect account endpoints;
+        //the global limiter itself is applied only when its permit limit is positive
+        application.UseRateLimiter();
     }
 
     /// <summary>

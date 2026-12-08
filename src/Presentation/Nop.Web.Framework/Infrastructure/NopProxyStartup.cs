@@ -16,7 +16,16 @@ public partial class NopProxyStartup : INopStartup
     /// </summary>
     /// <param name="services">Collection of service descriptors</param>
     /// <param name="configuration">Configuration of the application</param>
-    public virtual void ConfigureServices(IServiceCollection services, IConfiguration configuration) { }
+    public virtual void ConfigureServices(IServiceCollection services, IConfiguration configuration)
+    {
+        //enforce HTTPS for the account pages and the whole store once the browser has seen the site over HTTPS
+        services.AddHsts(options =>
+        {
+            options.MaxAge = TimeSpan.FromDays(180);
+            options.IncludeSubDomains = false;
+            options.Preload = false;
+        });
+    }
 
     /// <summary>
     /// Configure the using of added middleware
@@ -25,6 +34,10 @@ public partial class NopProxyStartup : INopStartup
     public virtual void Configure(IApplicationBuilder application)
     {
         application.UseNopProxy();
+
+        //the middleware only emits the header for HTTPS requests, so plain HTTP setups keep working;
+        //localhost is excluded by the default HSTS excluded hosts
+        application.UseHsts();
     }
 
     /// <summary>

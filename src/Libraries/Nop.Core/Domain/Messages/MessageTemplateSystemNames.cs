@@ -42,6 +42,16 @@ public static partial class MessageTemplateSystemNames
     /// </summary>
     public const string CUSTOMER_FAILED_LOGIN_ATTEMPT_NOTIFICATION = "Customer.FailedLoginAttempt";
 
+    /// <summary>
+    /// Represents system name of the password changed notification
+    /// </summary>
+    public const string CUSTOMER_PASSWORD_CHANGED_NOTIFICATION = "Customer.PasswordChanged";
+
+    /// <summary>
+    /// Represents system name of the email changed notification
+    /// </summary>
+    public const string CUSTOMER_EMAIL_CHANGED_NOTIFICATION = "Customer.EmailChanged";
+
     #endregion
 
     #region Order
