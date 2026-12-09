@@ -1,0 +1,43 @@
+@model AccountActivationModel
+
+@{
+    Layout = "_ColumnsOne";
+
+    NopHtml.AddTitleParts(T("PageTitle.AccountActivation").Text);
+    NopHtml.AppendPageCssClassParts("html-account-activation-page");
+}
+
+<div class="page-layout simple-layout">
+
+    <div class="account-page__background">
+        <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/account-bg-1.svg")" alt="" class="background-img">
+        <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/account-bg-2.svg")" alt="" class="background-img">
+        <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/account-bg-1.svg")" alt="" class="background-img">
+        <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/account-bg-1.svg")" alt="" class="background-img">
+        <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/account-bg-2.svg")" alt="" class="background-img">
+        <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/account-bg-1.svg")" alt="" class="background-img">
+    </div>
+
+    <div class="wrapper">
+        <main class="main-service">
+
+            <p class="reset__title service-page__title page-title">
+                @T("Account.AccountActivation")
+            </p>
+
+            <div class="service-result">
+                @if (!string.IsNullOrEmpty(Model.Result))
+                {
+                    <p class="service-result__text">
+                        @Model.Result
+                    </p>
+                }
+
+                <a href="@Model.ReturnUrl"
+                   class="login-form__btn login-btn service-result__btn">
+                    @T("Common.Continue")
+                </a>
+            </div>
+        </main>
+    </div>
+</div>

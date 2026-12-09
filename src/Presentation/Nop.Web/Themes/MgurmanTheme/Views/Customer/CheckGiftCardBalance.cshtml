@@ -1,0 +1,96 @@
+@model CheckGiftCardBalanceModel
+
+@{
+    Layout = "_ColumnsOne";
+
+    NopHtml.AddTitleParts(T("PageTitle.CheckGiftCardBalance").Text);
+    NopHtml.AppendPageCssClassParts("html-account-page");
+    NopHtml.AppendPageCssClassParts("html-check-gift-card-balance-page");
+}
+
+<div class="page-layout simple-layout">
+
+    <div class="account-page__background">
+        <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/account-bg-1.svg")" alt="" class="background-img">
+        <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/account-bg-2.svg")" alt="" class="background-img">
+        <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/account-bg-1.svg")" alt="" class="background-img">
+        <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/account-bg-1.svg")" alt="" class="background-img">
+        <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/account-bg-2.svg")" alt="" class="background-img">
+        <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/account-bg-1.svg")" alt="" class="background-img">
+    </div>
+
+    <div class="wrapper">
+        <main class="main-service">
+
+            <p class="reset__title service-page__title page-title">
+                @T("PageTitle.CheckGiftCardBalance")
+            </p>
+
+            @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.CustomerCheckGiftCardBalanceTop, additionalData = Model })
+
+            @if (!string.IsNullOrEmpty(Model.Message))
+            {
+                <div class="message-error service-form__error">
+                    @Model.Message
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.Result))
+            {
+                <div class="service-result">
+                    <p class="service-result__text">
+                        @string.Format(T("ShoppingCart.Totals.GiftCardInfo.Remaining").Text, Model.Result)
+                    </p>
+                </div>
+            }
+
+            <form asp-controller="Customer"
+                  asp-action="CheckGiftCardBalance"
+                  method="post"
+                  class="service-form">
+
+                <div asp-validation-summary="ModelOnly"
+                     class="message-error"></div>
+
+                <div class="input-group input-group_column">
+                    <div class="input-wrapper">
+                        <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/account-ico-1.svg")"
+                             alt=""
+                             class="profile-form__icon">
+
+                        <input asp-for="GiftCardCode"
+                               class="profile-form__input"
+                               placeholder="@T("ShoppingCart.GiftCardCouponCode.Tooltip")" />
+                    </div>
+
+                    <span asp-validation-for="GiftCardCode"></span>
+                </div>
+
+                @if (Model.DisplayCaptcha)
+                {
+                    <nop-captcha />
+                }
+
+                <button type="submit"
+                        name="checkbalancegiftcard"
+                        id="checkbalancegiftcard"
+                        class="login-form__btn login-btn service-form__submit">
+                    @T("CheckGiftCard.GiftCardCouponCode.Button")
+                </button>
+
+                <script asp-location="Footer">
+                    $(function() {
+                        $('#GiftCardCode').keydown(function (event) {
+                            if (event.keyCode == 13) {
+                                $('#checkbalancegiftcard').trigger('click');
+                                return false;
+                            }
+                        });
+                    });
+                </script>
+            </form>
+
+            @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.CustomerCheckGiftCardBalanceBottom, additionalData = Model })
+        </main>
+    </div>
+</div>

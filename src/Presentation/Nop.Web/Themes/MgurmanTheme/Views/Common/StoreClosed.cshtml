@@ -1,0 +1,33 @@
+@{
+    Layout = "_ColumnsOne";
+
+    NopHtml.AddTitleParts(T("PageTitle.StoreClosed").Text);
+    NopHtml.AppendPageCssClassParts("html-store-closed-page");
+}
+
+<div class="page-layout simple-layout">
+
+    <div class="account-page__background">
+        <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/account-bg-1.svg")" alt="" class="background-img">
+        <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/account-bg-2.svg")" alt="" class="background-img">
+        <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/account-bg-1.svg")" alt="" class="background-img">
+        <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/account-bg-1.svg")" alt="" class="background-img">
+        <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/account-bg-2.svg")" alt="" class="background-img">
+        <img src="@Url.Content("~/Themes/MgurmanTheme/Content/images/account-bg-1.svg")" alt="" class="background-img">
+    </div>
+
+    <div class="wrapper">
+        <main class="main-service">
+
+            <p class="reset__title service-page__title page-title">
+                @T("StoreClosed")
+            </p>
+
+            <div class="service-result">
+                <p class="service-result__text">
+                    @T("StoreClosed.Hint")
+                </p>
+            </div>
+        </main>
+    </div>
+</div>
