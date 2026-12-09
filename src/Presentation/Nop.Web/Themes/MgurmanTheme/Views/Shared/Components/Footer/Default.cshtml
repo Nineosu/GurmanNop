@@ -36,7 +36,7 @@
                     <p class="footer__block-title">Сервисы</p>
                     <ul class="footer__list">
                         <li class="footer__list-item">
-                            <a href="#!">Поиск</a>
+                            <a href="@Url.Action("Catalog", "Catalog")">Поиск</a>
                         </li>
                         <li class="footer__list-item">
                             <a href="#!">Новости</a>
@@ -53,16 +53,16 @@
                     <p class="footer__block-title">Личный кабинет</p>
                     <ul class="footer__list">
                         <li class="footer__list-item">
-                            <a href="#!">Личный кабинет</a>
+                            <a href="@Url.RouteUrl("CustomerInfo")">Личный кабинет</a>
                         </li>
                         <li class="footer__list-item">
-                            <a href="#!">Заказы</a>
+                            <a href="@Url.RouteUrl("CustomerOrders")">Заказы</a>
                         </li>
-                        <li class="footer__list-item">
+                        @* <li class="footer__list-item">
                             <a href="#!">Адреса</a>
-                        </li>
+                        </li> *@
                         <li class="footer__list-item">
-                            <a href="#!">Корзина</a>
+                            <a href="@Url.RouteUrl(NopRouteNames.General.CART)">Корзина</a>
                         </li>
                     </ul>
                 </div>

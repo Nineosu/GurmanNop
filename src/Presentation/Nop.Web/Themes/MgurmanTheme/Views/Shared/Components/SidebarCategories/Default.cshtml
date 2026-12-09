@@ -2,6 +2,13 @@
 <aside class="sidebar">
     <div class="sidebar__nav">
         <ul class="sidebar__list">
+
+            <li class="sidebar__item interactive mobile-item">
+                <a href="@Url.Action("Catalog", "Catalog")"
+                   class="sidebar__item-text sidebar__item-block">
+                    Каталог
+                </a>
+            </li>
             @foreach (var category in Model)
             {
                 <li class="sidebar__item interactive">

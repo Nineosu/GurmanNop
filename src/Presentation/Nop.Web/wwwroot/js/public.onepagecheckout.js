@@ -6,6 +6,8 @@
 var Checkout = {
   loadWaiting: false,
   failureUrl: false,
+  //sections that should be processed without being opened (custom one-step checkout)
+  suppressSectionNavigation: [],
 
   init: function (failureUrl) {
     this.loadWaiting = false;
@@ -94,6 +96,10 @@ var Checkout = {
     }
 
     if (response.goto_section) {
+      //custom one-step checkout: update hidden sections without navigating to them
+      if (this.suppressSectionNavigation && this.suppressSectionNavigation.indexOf(response.goto_section) !== -1)
+        return true;
+
       Checkout.gotoSection(response.goto_section);
       return true;
     }
@@ -102,6 +108,33 @@ var Checkout = {
       return true;
     }
     return false;
+  },
+
+  continueHiddenSteps: function (gotoSection) {
+    //custom one-step checkout: automatically pass hidden steps and place the order
+    if (!this.suppressSectionNavigation || this.suppressSectionNavigation.length === 0)
+      return;
+
+    if (!gotoSection)
+      return;
+
+    setTimeout(function () {
+      switch (gotoSection) {
+        case 'payment_method':
+          //make sure a payment method is selected before saving it
+          var methods = $('input[name="paymentmethod"]');
+          if (methods.length > 0 && methods.filter(':checked').length === 0)
+            methods.first().prop('checked', true);
+          PaymentMethod.save();
+          break;
+        case 'payment_info':
+          PaymentInfo.save();
+          break;
+        case 'confirm_order':
+          ConfirmOrder.save();
+          break;
+      }
+    }, 100);
   }
 };
 
@@ -214,7 +247,7 @@ var Billing = {
         }
       }
 
-      PaymentInfo.save();
+      Checkout.continueHiddenSteps(response.goto_section);
     }, 100);
   },
 
@@ -676,6 +709,7 @@ var PaymentMethod = {
     }
 
     Checkout.setStepResponse(response);
+    Checkout.continueHiddenSteps(response.goto_section);
   }
 };
 
@@ -720,11 +754,8 @@ var PaymentInfo = {
       return false;
     }
 
-    setTimeout(() => {
-      ConfirmOrder.save();
-    }, 100);
-
     Checkout.setStepResponse(response);
+    Checkout.continueHiddenSteps(response.goto_section);
   }
 };
 
