@@ -675,6 +675,8 @@ form {
   .sidebar__item {
     display: flex;
     align-items: center;
+    padding-left: 5px;
+    padding-right: 5px;
     gap: 7px;
   }
 
@@ -4614,6 +4616,11 @@ span.required {
 
     .product__card-favorite-btn {
       width: 25px;
+      height: 25px;
+    }
+    .favorite-btn__icon {
+        width: 15px;
+        height: 15px;
     }
 
     .product__card-img-block {
@@ -5280,7 +5287,7 @@ span.required {
     }
 
     :root {
-      --header-height: 70px;
+      --header-height: 85px;
     }
 
     /* index page */
