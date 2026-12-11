@@ -234,17 +234,24 @@ var Billing = {
     Billing.initializeCountrySelect();
 
     setTimeout(function () {
-      var phone = document.getElementById('BillingNewAddress_PhoneNumber');
-      if (phone && phone.value != '') {
-        localStorage.setItem('myPhone', phone.value);
-      } else {
-        var select = document.getElementById('billing-address-select');
-        if (select && select.selectedOptions && select.selectedOptions[0]) {
-          var phoneAttr = select.selectedOptions[0].dataset.phone;
-          if (phoneAttr) {
-            localStorage.setItem('myPhone', phoneAttr);
+      //remembering the phone number is a nice-to-have only. Storage can be
+      //unavailable or throw (private/incognito mode, blocked cookies, full quota),
+      //so never let it prevent the checkout from moving to the next step.
+      try {
+        var phone = document.getElementById('BillingNewAddress_PhoneNumber');
+        if (phone && phone.value != '') {
+          localStorage.setItem('myPhone', phone.value);
+        } else {
+          var select = document.getElementById('billing-address-select');
+          if (select && select.selectedOptions && select.selectedOptions[0]) {
+            var phoneAttr = select.selectedOptions[0].dataset.phone;
+            if (phoneAttr) {
+              localStorage.setItem('myPhone', phoneAttr);
+            }
           }
         }
+      } catch (e) {
+        //ignore storage errors
       }
 
       Checkout.continueHiddenSteps(response.goto_section);

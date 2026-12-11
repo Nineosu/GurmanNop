@@ -98,7 +98,7 @@
                                 <div class="buttons confirm-button__container" id="billing-buttons-container">
                                     <button id="save-billing-address-button" type="button" class="button-1" style="display: none" onclick="Billing.saveEditAddress('@(storeLocation)checkout/SaveEditBillingAddress/'); return false;">@T("Common.Save")</button>
 
-                                    <button type="button" name="save" class="button-1 new-address-next-step-button confirm-button" onclick="updateAddress();onePageCheckoutAdditionalFields();Billing.save()">@T("Common.Continue")</button>
+                                    <button type="button" name="save" class="button-1 new-address-next-step-button confirm-button" onclick="try { updateAddress(); onePageCheckoutAdditionalFields(); } catch (e) { if (window.console && console.error) console.error(e); } Billing.save(); return false;">@T("Common.Continue")</button>
 
                                     <span class="please-wait" id="billing-please-wait" style="display: none;">@T("Common.LoadingNextStep")</span>
                                 </div>
@@ -249,7 +249,8 @@
     <script asp-location="Footer">
         Accordion.init('checkout-steps', '.step-title', true);
         Accordion.openSection('#opc-billing');
-        Checkout.suppressSectionNavigation = ['payment_method', 'payment_info'];
+        //custom one-step checkout: keep all steps after billing hidden and pass them automatically
+        Checkout.suppressSectionNavigation = ['payment_method', 'payment_info', 'confirm_order'];
         Checkout.init('@(storeLocation)cart/');
         if (Billing.disableBillingAddressCheckoutStep) {
         Accordion.hideSection('#opc-billing');

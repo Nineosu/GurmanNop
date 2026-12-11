@@ -1601,6 +1601,13 @@ public partial class CheckoutController : BasePublicController
 
                     await _customerService.InsertCustomerAddressAsync(customer, address);
                 }
+                else if (AddressDeduplicationHelper.RefreshThemeMetadata(address, newAddress.Address2))
+                {
+                    //the customer reuses the same address, but the order-specific
+                    //values (payment, delivery, promo, etc.) have changed. Refresh
+                    //them so the order snapshot gets the current order's data.
+                    await _addressService.UpdateAddressAsync(address);
+                }
 
                 customer.BillingAddressId = address.Id;
 
@@ -1759,6 +1766,11 @@ public partial class CheckoutController : BasePublicController
                     await _addressService.InsertAddressAsync(address);
 
                     await _customerService.InsertCustomerAddressAsync(customer, address);
+                }
+                else if (AddressDeduplicationHelper.RefreshThemeMetadata(address, newAddress.Address2))
+                {
+                    //refresh order-specific values stored in Address2
+                    await _addressService.UpdateAddressAsync(address);
                 }
 
                 customer.ShippingAddressId = address.Id;

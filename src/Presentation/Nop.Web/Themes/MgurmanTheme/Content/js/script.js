@@ -551,15 +551,39 @@ function updateAddress() {
   if (!addressInput) return;
 
   const city = chosenCity.value.trim();
-  const address = addressInput.value.trim();
-
   if (!city) return;
 
-  // The handler can be called more than once (e.g. after validation), so make
-  // sure the city prefix is not duplicated.
-  if (address.indexOf(city) !== 0) {
-    addressInput.value = `${city} ${address}`.trim();
+  const knownCities = qsa('input[name="chosenCity"]')
+    .map(input => input.value.trim())
+    .filter(Boolean);
+
+  let street = addressInput.value.trim();
+
+  // The city is stored as a prefix of Address1 (City is disabled in the
+  // address settings). Remove any previously prepended city first, so that
+  // switching the city or submitting the form twice cannot accumulate
+  // prefixes such as "Севастополь Симферополь ...".
+  let stripped = true;
+  while (stripped && street.length > 0) {
+    stripped = false;
+
+    for (const knownCity of knownCities) {
+      const prefix = `${knownCity} `;
+
+      if (street.toLowerCase().startsWith(prefix.toLowerCase())) {
+        street = street.slice(prefix.length).trim();
+        stripped = true;
+      }
+    }
   }
+
+  // Also handle a city the customer typed/pasted manually.
+  const cityPrefix = `${city} `;
+  while (street.toLowerCase().startsWith(cityPrefix.toLowerCase())) {
+    street = street.slice(cityPrefix.length).trim();
+  }
+
+  addressInput.value = street.length > 0 ? `${city} ${street}` : city;
 }
 
 function toggleDeliveryType() {
